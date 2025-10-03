@@ -5,9 +5,9 @@
   "type": "module",
   "repository": "uidotdev/usehooks",
   "devDependencies": {
-    "react": "0.0.0-experimental-bfb9cbd8c-20230223",
-    "react-dom": "0.0.0-experimental-bfb9cbd8c-20230223",
-    "@types/react": "^18.2.20",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@types/react": "^19.2.0",
     "typescript": "^5.1.6"
   },
   "exports": {
@@ -22,8 +22,8 @@
   ],
   "types": "index.d.ts",
   "peerDependencies": {
-    "react": "0.0.0-experimental-bfb9cbd8c-20230223",
-    "react-dom": "0.0.0-experimental-bfb9cbd8c-20230223"
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "author": "Tyler McGinnis, Ben Adam",
   "license": "MIT"
