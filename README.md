@@ -4,7 +4,7 @@
 
 A collection of modern, server-safe React hooks – from the [ui.dev](https://ui.dev) team.
 
-Compatible with React v18.0.0+.
+Compatible with React v19.2.0+.
 
 ## Standard
 

@@ -1,13 +1,13 @@
 {
   "name": "@uidotdev/usehooks",
-  "version": "2.4.1",
+  "version": "2.4.1-experimental.1",
   "description": "A collection of modern, server-safe React hooks – from the ui.dev team",
   "type": "module",
   "repository": "uidotdev/usehooks",
   "devDependencies": {
-    "@types/react": "^18.2.20",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "@types/react": "^19.2.0",
     "typescript": "^5.1.6"
   },
   "exports": {
@@ -22,8 +22,8 @@
   ],
   "types": "index.d.ts",
   "peerDependencies": {
-    "react": ">=18.0.0",
-    "react-dom": ">=18.0.0"
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
   },
   "author": "Tyler McGinnis, Ben Adam",
   "license": "MIT"

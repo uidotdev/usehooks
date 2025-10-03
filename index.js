@@ -163,6 +163,62 @@ export function useCopyToClipboard() {
   return [state, copyToClipboard];
 }
 
+export function useContinuousRetry(callback, interval = 100, options = {}) {
+  const { maxRetries = Infinity } = options;
+  const [hasResolved, setHasResolved] = React.useState(false);
+  const onInterval = React.useEffectEvent(callback);
+
+  React.useEffect(() => {
+    let retries = 0;
+
+    const id = window.setInterval(() => {
+      if (onInterval()) {
+        setHasResolved(true);
+        window.clearInterval(id);
+      } else if (retries >= maxRetries) {
+        window.clearInterval(id);
+      } else {
+        retries += 1;
+      }
+    }, interval);
+
+    return () => window.clearInterval(id);
+  }, [interval, maxRetries]);
+
+  return hasResolved;
+}
+
+export function useCountdown(endTime, options) {
+  const [count, setCount] = React.useState(null);
+  const intervalIdRef = React.useRef(null);
+
+  const handleClearInterval = () => {
+    window.clearInterval(intervalIdRef.current);
+  };
+
+  const onTick = React.useEffectEvent(() => {
+    if (count === 0) {
+      handleClearInterval();
+      options.onComplete();
+    } else {
+      setCount(count - 1);
+      options.onTick();
+    }
+  });
+
+  React.useEffect(() => {
+    intervalIdRef.current = window.setInterval(onTick, options.interval);
+
+    return () => handleClearInterval();
+  }, [options.interval]);
+
+  React.useEffect(() => {
+    setCount(Math.round((endTime - Date.now()) / options.interval));
+  }, [endTime, options.interval]);
+
+  return count;
+}
+
 export function useCounter(startingValue = 0, options = {}) {
   const { min, max } = options;
 
@@ -268,6 +324,22 @@ export function useDocumentTitle(title) {
   }, [title]);
 }
 
+export function useEventListener(target, eventName, handler, options) {
+  const onEvent = React.useEffectEvent(handler);
+
+  React.useEffect(() => {
+    const targetElement = target.current ?? target;
+
+    if (!targetElement?.addEventListener) return;
+
+    targetElement.addEventListener(eventName, onEvent, options);
+
+    return () => {
+      targetElement.removeEventListener(eventName, onEvent, options);
+    };
+  }, [target, eventName, options]);
+}
+
 export function useFavicon(url) {
   React.useEffect(() => {
     let link = document.querySelector(`link[rel~="icon"]`);
@@ -282,6 +354,81 @@ export function useFavicon(url) {
       link.href = url;
     }
   }, [url]);
+}
+
+const useFetchInitialState = {
+  error: undefined,
+  data: undefined,
+};
+
+const useFetchReducer = (state, action) => {
+  switch (action.type) {
+    case "loading":
+      return { ...useFetchInitialState };
+    case "fetched":
+      return { ...useFetchInitialState, data: action.payload };
+    case "error":
+      return { ...useFetchInitialState, error: action.payload };
+    default:
+      return state;
+  }
+};
+
+export function useFetch(url, options) {
+  const cacheRef = React.useRef({});
+
+  const [state, dispatch] = React.useReducer(
+    useFetchReducer,
+    useFetchInitialState
+  );
+
+  const onFetch = React.useEffectEvent((url) => {
+    return fetch(url, options);
+  });
+
+  React.useEffect(() => {
+    if (typeof url !== "string") return;
+
+    let ignore = false;
+
+    const fetchData = async () => {
+      const cachedResponse = cacheRef.current[url];
+
+      if (cachedResponse) {
+        dispatch({ type: "fetched", payload: cachedResponse });
+        return;
+      }
+
+      dispatch({ type: "loading" });
+
+      try {
+        const res = await onFetch(url);
+
+        if (!res.ok) {
+          throw new Error(res.statusText);
+        }
+
+        const json = await res.json();
+        cacheRef.current[url] = json;
+
+        if (ignore === false) {
+          dispatch({ type: "fetched", payload: json });
+        }
+      } catch (e) {
+        if (ignore === false) {
+          dispatch({ type: "error", payload: e });
+        }
+      }
+    };
+
+    fetchData();
+
+    return () => {
+      ignore = true;
+    };
+  }, [url]);
+
+  return state;
 }
 
 export function useGeolocation(options = {}) {
@@ -540,6 +687,50 @@ export function useIntersectionObserver(options = {}) {
   return [customRef, entry];
 }
 
+export function useInterval(cb, ms) {
+  const id = React.useRef(null);
+  const onInterval = React.useEffectEvent(cb);
+
+  const handleClearInterval = React.useCallback(() => {
+    window.clearInterval(id.current);
+  }, []);
+
+  React.useEffect(() => {
+    id.current = window.setInterval(onInterval, ms);
+    return handleClearInterval;
+  }, [ms, handleClearInterval]);
+
+  return handleClearInterval;
+}
+
+export function useIntervalWhen(cb, { ms, when, startImmediately }) {
+  const id = React.useRef(null);
+  const onTick = React.useEffectEvent(cb);
+  const immediatelyCalled = React.useRef(
+    startImmediately === true ? false : null
+  );
+
+  const handleClearInterval = React.useCallback(() => {
+    window.clearInterval(id.current);
+    immediatelyCalled.current = false;
+  }, []);
+
+  React.useEffect(() => {
+    if (when === true) {
+      id.current = window.setInterval(onTick, ms);
+
+      if (startImmediately === true && immediatelyCalled.current === false) {
+        onTick();
+        immediatelyCalled.current = true;
+      }
+
+      return handleClearInterval;
+    }
+  }, [ms, when, startImmediately, handleClearInterval]);
+
+  return handleClearInterval;
+}
+
 export function useIsClient() {
   const [isClient, setIsClient] = React.useState(false);
 
@@ -559,6 +750,25 @@ export function useIsFirstRender() {
   }
 
   return renderRef.current;
+}
+
+export function useKeyPress(key, cb, options = {}) {
+  const { event = "keydown", target = window ?? null, eventOptions } = options;
+  const onListen = React.useEffectEvent(cb);
+
+  React.useEffect(() => {
+    const handler = (event) => {
+      if (event.key === key) {
+        onListen(event);
+      }
+    };
+
+    target.addEventListener(event, handler, eventOptions);
+
+    return () => {
+      target.removeEventListener(event, handler, eventOptions);
+    };
+  }, [key, target, event, eventOptions]);
 }
 
 export function useList(defaultList = []) {
@@ -587,6 +797,30 @@ export function useList(defaultList = []) {
   const clear = React.useCallback(() => setList([]), []);
 
   return [list, { set, push, removeAt, insertAt, updateAt, clear }];
+}
+
+export function useLogger(name, ...rest) {
+  const initialRenderRef = React.useRef(true);
+
+  const handleLog = React.useEffectEvent((event) => {
+    console.log(`${name} ${event}:`, rest);
+  });
+
+  React.useEffect(() => {
+    if (initialRenderRef.current === false) {
+      handleLog("updated");
+    }
+  });
+
+  React.useEffect(() => {
+    handleLog("mounted");
+    initialRenderRef.current = false;
+
+    return () => {
+      handleLog("unmounted");
+      initialRenderRef.current = true;
+    };
+  }, []);
 }
 
 const setLocalStorageItem = (key, value) => {
@@ -993,6 +1227,23 @@ export function useOrientation() {
   return orientation;
 }
 
+export function usePageLeave(cb) {
+  const onLeave = React.useEffectEvent((event) => {
+    const from = event.relatedTarget || event.toElement;
+    if (!from || from.nodeName === "HTML") {
+      cb();
+    }
+  });
+
+  React.useEffect(() => {
+    document.addEventListener("mouseout", onLeave);
+
+    return () => {
+      document.removeEventListener("mouseout", onLeave);
+    };
+  }, []);
+}
+
 const usePreferredLanguageSubscribe = (cb) => {
   window.addEventListener("languagechange", cb);
   return () => window.removeEventListener("languagechange", cb);
@@ -1024,6 +1275,35 @@ export function usePrevious(value) {
   }
 
   return previous;
+}
+
+function getRandomNumber(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+export function useRandomInterval(cb, { minDelay, maxDelay }) {
+  const timeoutId = React.useRef(null);
+  const onInterval = React.useEffectEvent(cb);
+
+  const handleClearTimeout = React.useCallback(() => {
+    window.clearTimeout(timeoutId.current);
+  }, []);
+
+  React.useEffect(() => {
+    const tick = () => {
+      const interval = getRandomNumber(minDelay, maxDelay);
+      timeoutId.current = window.setTimeout(() => {
+        onInterval();
+        tick();
+      }, interval);
+    };
+
+    tick();
+
+    return handleClearTimeout;
+  }, [minDelay, maxDelay, handleClearTimeout]);
+
+  return handleClearTimeout;
 }
 
 export function useQueue(initialValue = []) {
@@ -1259,6 +1539,23 @@ export function useThrottle(value, interval = 500) {
   }, [value, interval]);
 
   return throttledValue;
+}
+
+export function useTimeout(cb, ms) {
+  const id = React.useRef(null);
+  const onTimeout = React.useEffectEvent(cb);
+
+  const handleClearTimeout = React.useCallback(() => {
+    window.clearTimeout(id.current);
+  }, []);
+
+  React.useEffect(() => {
+    id.current = window.setTimeout(onTimeout, ms);
+
+    return handleClearTimeout;
+  }, [ms, handleClearTimeout]);
+
+  return handleClearTimeout;
 }
 
 export function useToggle(initialValue) {
