@@ -253,7 +253,10 @@ declare module "@uidotdev/usehooks" {
       x: number | null;
       y: number | null;
     },
-    (args: unknown) => void
+    {
+      (xCoord: number, yCoord: number): void;
+      (options: ScrollToOptions): void;
+    }
   ];
 
   export function useWindowSize(): {
