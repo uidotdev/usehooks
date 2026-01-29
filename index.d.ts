@@ -116,6 +116,17 @@ export type SpeechState = {
   volume: number;
 };
 
+export type ConfigCreatePasskey = {
+  rpName: string;
+  unSupportedAlertText: string;
+};
+
+export type CreatePasskeyParams = {
+  name: string;
+  displayName: string;
+  configs?: ConfigCreatePasskey;
+};
+
 declare module "@uidotdev/usehooks" {
   export function useBattery(): BatteryManager;
 
@@ -260,4 +271,11 @@ declare module "@uidotdev/usehooks" {
     width: number | null;
     height: number | null;
   };
+
+  export function useBiometric(): {
+    createPasskey: (params: CreatePasskeyParams) => Promise<void>;
+    verifyPasskey: (params?: VerifyPasskeyParams) => Promise<void>;
+  };
+
+  export function useHaptics(): (pattern?: number | number[]) => void;
 }
