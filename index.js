@@ -667,6 +667,10 @@ export function useLongPress(callback, options = {}) {
   const isPressed = React.useRef(false);
   const timerId = React.useRef();
 
+  React.useEffect(() => {
+    return () => window.clearTimeout(timerId.current);
+  }, []);
+
   return React.useMemo(() => {
     if (typeof callback !== "function") {
       return {};
