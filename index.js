@@ -67,6 +67,7 @@ export function useBattery() {
     }
 
     let battery = null;
+    let active = true;
 
     const handleChange = () => {
       setState({
@@ -80,8 +81,11 @@ export function useBattery() {
     };
 
     navigator.getBattery().then((b) => {
+      if (!active) return;
       battery = b;
       handleChange();
+
+      if (typeof b.addEventListener !== "function" || typeof b.removeEventListener !== "function") return;
 
       b.addEventListener("levelchange", handleChange);
       b.addEventListener("chargingchange", handleChange);
@@ -90,7 +94,8 @@ export function useBattery() {
     });
 
     return () => {
-      if (battery) {
+      active = false;
+      if (typeof battery?.addEventListener === "function" && typeof battery?.removeEventListener === "function") {
         battery.removeEventListener("levelchange", handleChange);
         battery.removeEventListener("chargingchange", handleChange);
         battery.removeEventListener("chargingtimechange", handleChange);
